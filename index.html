@@ -9,30 +9,23 @@
       --bg: #0f0f0f;
       --card: #1a1a1a;
       --card2: #222222;
-      --accent: #ffffff;
-      --accent-dim: rgba(255,255,255,0.08);
-      --accent-focus: rgba(255,255,255,0.15);
       --text: #ffffff;
       --muted: #888888;
       --border: #2e2e2e;
       --border-focus: #555555;
-      --success-bg: #0d2818;
-      --success-text: #4ade80;
-      --success-border: #166534;
       --error-bg: #2a0a0a;
       --error-text: #f87171;
       --error-border: #7f1d1d;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+      background: #0f0f0f;
       min-height: 100dvh;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 32px 20px;
       padding-top: max(32px, env(safe-area-inset-top));
       position: relative;
-      background: #0f0f0f;
     }
     .bg-wrap {
       position: fixed;
@@ -52,17 +45,34 @@
     .wrap { width: 100%; max-width: 400px; }
 
     /* 헤더 */
-    .header { text-align: center; margin-top: 64px; margin-bottom: 32px; }
+    .header { text-align: center; margin-top: 32px; margin-bottom: 32px; }
     .header-logo { width: 140px; margin: 0 auto 20px; display: block; }
-    .header h1 {
-      font-size: 17px; font-weight: 600; color: var(--text);
-      letter-spacing: -0.3px; margin-bottom: 4px;
-    }
-    .header-date {
-      font-size: 13px; color: var(--muted); letter-spacing: 0.2px;
-    }
+    .header h1 { font-size: 17px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; margin-bottom: 4px; }
+    .header-date { font-size: 13px; color: var(--muted); }
 
-    /* 폼 카드 */
+    /* 카드 래퍼 - 오버레이 기준점 */
+    .card-wrap { position: relative; }
+
+    /* 잠금 오버레이 */
+    .closed-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      z-index: 10;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.78);
+    }
+    .closed-overlay.show { display: flex; }
+    .closed-overlay .lock-icon { font-size: 36px; margin-bottom: 14px; }
+    .closed-overlay h2 { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .closed-overlay p { font-size: 13px; color: rgba(255,255,255,0.55); line-height: 1.7; }
+
+    /* 카드 */
     .card {
       background: rgba(20, 20, 20, 0.75);
       backdrop-filter: blur(20px);
@@ -74,11 +84,7 @@
 
     /* 필드 */
     .field { margin-bottom: 14px; }
-    .field label {
-      display: block; font-size: 12px; font-weight: 500;
-      color: var(--muted); margin-bottom: 6px; letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
+    .field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.4px; text-transform: uppercase; }
     .field input, .field select {
       width: 100%; height: 48px; padding: 0 14px;
       background: rgba(255,255,255,0.05);
@@ -101,7 +107,7 @@
       background-position: right 14px center;
       padding-right: 40px;
       cursor: pointer;
-      color: #444;
+      color: #555;
     }
     .field select.selected { color: var(--text); }
     .field select option { color: #111; background: #fff; }
@@ -110,7 +116,7 @@
     /* 구분선 */
     .divider { height: 1px; background: rgba(255,255,255,0.08); margin: 20px 0; }
 
-    /* 등록 버튼 */
+    /* 버튼 */
     .btn {
       width: 100%; height: 52px;
       background: #ffffff; color: #0f0f0f;
@@ -119,7 +125,6 @@
       cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 8px;
       transition: opacity 0.15s, transform 0.1s;
-      letter-spacing: -0.2px;
     }
     .btn:hover { opacity: 0.88; }
     .btn:active { transform: scale(0.98); }
@@ -131,60 +136,30 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* 에러/결과 */
-    .result {
-      display: none; border-radius: 8px; padding: 12px 14px;
-      margin-top: 12px; font-size: 13px; font-weight: 500; line-height: 1.5;
-    }
-    .result.error {
-      display: block;
-      background: var(--error-bg); color: var(--error-text);
-      border: 1px solid var(--error-border);
-    }
+    /* 에러 */
+    .result { display: none; border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: 13px; font-weight: 500; line-height: 1.5; }
+    .result.error { display: block; background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border); }
 
     /* 성공 화면 */
     .success-screen { display: none; text-align: center; }
     .success-screen.show { display: block; }
-    .success-icon {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: #0d2818; border: 1px solid #166534;
-      display: flex; align-items: center; justify-content: center;
-      margin: 0 auto 16px; font-size: 24px;
-    }
+    .success-icon { width: 56px; height: 56px; border-radius: 50%; background: #0d2818; border: 1px solid #166534; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 24px; }
     .success-screen h2 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
-    .success-screen p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
-    .info-box {
-      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px; padding: 4px 0; margin-bottom: 20px; text-align: left;
-    }
-    .info-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 11px 16px; font-size: 13px; color: var(--text);
-      border-bottom: 1px solid var(--border);
-    }
+    .success-screen > p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .info-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 4px 0; margin-bottom: 16px; text-align: left; }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; font-size: 13px; color: var(--text); border-bottom: 1px solid rgba(255,255,255,0.06); }
     .info-row:last-child { border-bottom: none; }
     .info-row span:first-child { color: var(--muted); font-size: 12px; }
     .info-row span:last-child { font-weight: 500; }
-    .btn-again {
-      width: 100%; height: 48px;
-      background: transparent; color: var(--muted);
-      border: 1px solid var(--border); border-radius: 10px;
-      font-size: 14px; font-weight: 500; cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .footer {
-      margin-top: 24px;
-      text-align: center;
-      color: rgba(255,255,255,0.55);
-      font-size: 11px;
-      line-height: 1.8;
-      letter-spacing: 0.2px;
-    }
-    .footer a { color: inherit; text-decoration: none; }
+    .close-hint { font-size: 13px; color: rgba(255,255,255,0.3); }
+
+    /* 푸터 */
+    .footer { margin-top: 24px; text-align: center; color: rgba(255,255,255,0.55); font-size: 11px; line-height: 1.8; }
   </style>
 </head>
 <body>
 <div class="bg-wrap"><img src="bg.png" alt="" /></div>
+
 <div class="wrap">
   <div class="header">
     <img src="logo.png" alt="Joyful NOW" class="header-logo" />
@@ -192,57 +167,62 @@
     <div class="header-date" id="today-date"></div>
   </div>
 
-  <div class="card">
-    <div id="form-section">
-      <div class="field">
-        <label>이름</label>
-        <input type="text" id="name" placeholder="홍길동" maxlength="20" />
+  <div class="card-wrap">
+    <div class="card" style="position:relative;">
+      <!-- 잠금 오버레이 -->
+      <div class="closed-overlay" id="closed-overlay">
+        <div class="lock-icon">🔒</div>
+        <h2>등록 시간이 아닙니다</h2>
+        <p>주차 등록은 매주 금요일<br>오후 7:00 ~ 10:30에만 가능합니다</p>
       </div>
-      <div class="field">
-        <label>차량번호</label>
-        <input type="text" id="carNum" placeholder="12가 3456" maxlength="15" />
-      </div>
-      <div class="field">
-        <label>연락처</label>
-        <input type="tel" id="phone" placeholder="010-0000-0000" maxlength="13" />
-      </div>
-      <div class="field">
-        <label>부서</label>
-        <select id="dept">
-          <option value="">선택해주세요</option>
-          <option value="청년부">청년부</option>
-          <option value="신혼부부">신혼부부</option>
-          <option value="장년부">장년부</option>
-          <option value="사역자">사역자</option>
-          <option value="타교인">타교인</option>
-        </select>
+      <div id="form-section">
+        <div class="field">
+          <label>이름</label>
+          <input type="text" id="name" placeholder="홍길동" maxlength="20" />
+        </div>
+        <div class="field">
+          <label>차량번호</label>
+          <input type="text" id="carNum" placeholder="12가 3456" maxlength="15" />
+        </div>
+        <div class="field">
+          <label>연락처</label>
+          <input type="tel" id="phone" placeholder="010-0000-0000" maxlength="13" />
+        </div>
+        <div class="field">
+          <label>부서</label>
+          <select id="dept">
+            <option value="">선택해주세요</option>
+            <option value="청년부">청년부</option>
+            <option value="신혼부부">신혼부부</option>
+            <option value="장년부">장년부</option>
+            <option value="사역자">사역자</option>
+            <option value="타교인">타교인</option>
+          </select>
+        </div>
+        <div class="divider"></div>
+        <button class="btn" id="submit-btn" onclick="submitForm()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          등록하기
+        </button>
+        <div class="result" id="result-msg"></div>
       </div>
 
-      <div class="divider"></div>
-
-      <button class="btn" id="submit-btn" onclick="submitForm()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="20 6 9 17 4 12"/>
-        </svg>
-        등록하기
-      </button>
-      <div class="result" id="result-msg"></div>
-    </div>
-
-    <!-- 성공 화면 -->
-    <div class="success-screen" id="success-screen">
-      <div class="success-icon">✅</div>
-      <h2>등록 완료!</h2>
-      <p>주차 정보가 성공적으로 등록되었습니다</p>
-      <div class="info-box" id="confirm-info"></div>
-      <p style="font-size:13px; color:rgba(255,255,255,0.3); margin-top:4px;">창을 닫아도 됩니다</p>
+      <div class="success-screen" id="success-screen">
+        <div class="success-icon">✅</div>
+        <h2>등록 완료!</h2>
+        <p>주차 정보가 성공적으로 등록되었습니다</p>
+        <div class="info-box" id="confirm-info"></div>
+        <p class="close-hint">창을 닫아도 됩니다</p>
+      </div>
     </div>
   </div>
-</div>
 
-<div class="footer">
-  <div>수집 항목(이름·차량번호·연락처)은 주차 할인·정산 목적으로만 사용되며 예배 종료 후 즉시 폐기됩니다.</div>
-  <div style="margin-top:6px;">© 2025 Joyful Church · NOW예배 &nbsp;|&nbsp; Made by Aaron Jung</div>
+  <div class="footer">
+    <div>수집 항목(이름·차량번호·연락처)은 주차 할인·정산 목적으로만 사용되며 예배 종료 후 즉시 폐기됩니다.</div>
+    <div style="margin-top:6px;">© 2025 Joyful Church · NOW예배 &nbsp;|&nbsp; Made by 정현호</div>
+  </div>
 </div>
 
 <script>
@@ -260,13 +240,22 @@
   });
 
   const deptEl = document.getElementById('dept');
-  deptEl.addEventListener('change', () => {
-    deptEl.classList.toggle('selected', !!deptEl.value);
-  });
+  deptEl.addEventListener('change', () => deptEl.classList.toggle('selected', !!deptEl.value));
 
   let savedProfile = null;
 
+  function isOpenTime() {
+    const now = new Date();
+    const kst = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
+    const day = kst.getDay();
+    const totalMin = kst.getHours() * 60 + kst.getMinutes();
+    return day === 5 && totalMin >= 19 * 60 && totalMin < 22 * 60 + 30;
+  }
+
   function init() {
+    if (!isOpenTime()) {
+      document.getElementById('closed-overlay').classList.add('show');
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) savedProfile = JSON.parse(raw);
@@ -301,7 +290,6 @@
       el.innerHTML = '모든 항목을 입력해주세요.';
       return;
     }
-
     const name   = document.getElementById('name').value.trim();
     const carNum = document.getElementById('carNum').value.trim();
     const phone  = document.getElementById('phone').value.trim();
@@ -346,16 +334,6 @@
       <div class="info-row"><span>부서</span><span>${data.dept}</span></div>
       <div class="info-row"><span>등록시간</span><span>${timeStr}</span></div>
     `;
-  }
-
-  function resetToReady() {
-    document.getElementById('success-screen').classList.remove('show');
-    document.getElementById('form-section').style.display = 'block';
-    document.getElementById('result-msg').className = 'result';
-    const btn = document.getElementById('submit-btn');
-    btn.disabled = false;
-    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 등록하기`;
-    init();
   }
 
   init();
