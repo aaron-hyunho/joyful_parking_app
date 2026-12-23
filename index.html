@@ -153,6 +153,16 @@
     .info-row span:last-child { font-weight: 500; }
     .close-hint { font-size: 13px; color: rgba(255,255,255,0.3); }
 
+    /* 특별 오픈일 디자인 (SPECIAL_DAYS의 theme) — 그날만 body에 클래스가 붙어요 */
+    body.theme-joysmas { justify-content: flex-end; }
+    body.theme-joysmas .header-logo { display: none; }
+    body.theme-joysmas .header { margin-top: 0; margin-bottom: 16px; }
+    body.theme-joysmas .header h1,
+    body.theme-joysmas .header-date { text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
+    body.theme-joysmas .header-date { color: rgba(255,255,255,0.75); }
+    body.theme-joysmas .bg-wrap { background: #1a120b; }
+    body.theme-joysmas .bg-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
     /* 푸터 */
     .footer { margin-top: 24px; text-align: center; color: rgba(255,255,255,0.55); font-size: 11px; line-height: 1.8; }
   </style>
@@ -244,7 +254,25 @@
 
   let savedProfile = null;
 
+  // 금요일 말고 따로 여는 날 (한국 시간 날짜 기준, 그날 0시~24시 종일 열림)
+  // 날짜가 지나면 자동으로 원래 금요일 규칙만 남아요.
+  const SPECIAL_DAYS = {
+    '2026-12-24': { theme: 'joysmas', bg: 'bg-joysmas.jpg' }, // 2026 JOYSMAS
+  };
+
+  function kstDateKey(now) {
+    // 'YYYY-MM-DD' (Asia/Seoul)
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(now);
+  }
+
+  function getSpecialDay() {
+    return SPECIAL_DAYS[kstDateKey(new Date())] || null;
+  }
+
   function isOpenTime() {
+    if (getSpecialDay()) return true;
     const now = new Date();
     const kst = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
     const day = kst.getDay();
@@ -252,7 +280,15 @@
     return day === 5 && totalMin >= 19 * 60 && totalMin < 22 * 60 + 30;
   }
 
+  function applySpecialTheme() {
+    const sp = getSpecialDay();
+    if (!sp) return;
+    if (sp.theme) document.body.classList.add('theme-' + sp.theme);
+    if (sp.bg) document.querySelector('.bg-wrap img').src = sp.bg;
+  }
+
   function init() {
+    applySpecialTheme();
     if (!isOpenTime()) {
       document.getElementById('closed-overlay').classList.add('show');
     }
