@@ -153,7 +153,7 @@
     .info-row span:last-child { font-weight: 500; }
     .close-hint { font-size: 13px; color: rgba(255,255,255,0.3); }
 
-    /* 특별 오픈일 디자인 (SPECIAL_DAYS의 theme) — 그날만 body에 클래스가 붙어요 */
+    /* 특별 오픈 디자인 (SPECIAL_OPENINGS의 theme) — 그 시간에만 body에 클래스가 붙어요 */
     body.theme-joysmas { justify-content: flex-end; }
     body.theme-joysmas .header-logo { display: none; }
     body.theme-joysmas .header { margin-top: 0; margin-bottom: 16px; }
@@ -163,6 +163,21 @@
     body.theme-joysmas .bg-wrap { background: #1a120b; }
     body.theme-joysmas .bg-wrap { align-items: center; }
     body.theme-joysmas .bg-wrap img { height: 100%; width: auto; max-width: none; flex: none; }
+
+    /* 이미지 위쪽 글씨(화면 높이의 약 22%)를 폼이 가리지 않게 그 아래에서 시작해요 */
+    body.theme-newyear { justify-content: flex-end; padding-top: 23vh; padding-top: max(23dvh, min(41vw, 200px)); padding-bottom: 20px; }
+    body.theme-newyear .header-logo { display: none; }
+    body.theme-newyear .header { margin-top: 0; margin-bottom: 12px; }
+    body.theme-newyear .header-date { color: rgba(255,255,255,0.85); }
+    body.theme-newyear .card { padding: 20px; }
+    body.theme-newyear .field { margin-bottom: 10px; }
+    body.theme-newyear .divider { margin: 14px 0; }
+    body.theme-newyear .footer { margin-top: 16px; color: #1b2350; }
+    body.theme-newyear .bg-wrap { background: #4a5fae; align-items: center; }
+    body.theme-newyear .bg-wrap img { max-width: none; flex: none; }
+    @media (max-width: 600px) {
+      body.theme-newyear .bg-wrap img { min-width: 100%; object-fit: cover; object-position: center top; }
+    }
 
     /* 푸터 */
     .footer { margin-top: 24px; text-align: center; color: rgba(255,255,255,0.55); font-size: 11px; line-height: 1.8; }
@@ -255,25 +270,31 @@
 
   let savedProfile = null;
 
-  // 금요일 말고 따로 여는 날 (한국 시간 날짜 기준, 그날 0시~24시 종일 열림)
-  // 날짜가 지나면 자동으로 원래 금요일 규칙만 남아요.
-  const SPECIAL_DAYS = {
-    '2026-12-24': { theme: 'joysmas', bg: 'bg-joysmas.jpg' }, // 2026 JOYSMAS
-  };
+  // 금요일 말고 따로 여는 시간 (한국 시간 기준, start부터 end 직전까지 열림)
+  // showFrom이 있으면 배경은 그때부터 미리 보이고, 열리기 전까지는 notice를 안내해요.
+  // 시간이 지나면 자동으로 원래 금요일 규칙과 배경만 남아요.
+  const SPECIAL_OPENINGS = [
+    { start: '2026-12-24T00:00:00+09:00', end: '2026-12-25T00:00:00+09:00', theme: 'joysmas', bg: 'bg-joysmas.jpg' }, // 2026 JOYSMAS
+    { showFrom: '2026-12-30T00:00:00+09:00', start: '2026-12-31T19:00:00+09:00', end: '2027-01-01T02:00:00+09:00', theme: 'newyear', bg: 'bg-newyear.webp',
+      notice: '송구영신예배 주차 등록은<br>12월 31일(목) 오후 7:00 ~<br>1월 1일(금) 새벽 2:00에 가능합니다' }, // 송구영신예배
+  ];
+  const DEFAULT_BG = 'bg.png';
 
-  function kstDateKey(now) {
-    // 'YYYY-MM-DD' (Asia/Seoul)
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).format(now);
+  const DEFAULT_NOTICE = document.querySelector('#closed-overlay p').innerHTML;
+
+  // 지금 배경을 보여줄 특별 오픈 (아직 열리기 전일 수도 있어요)
+  function getSpecial() {
+    const now = Date.now();
+    return SPECIAL_OPENINGS.find(o => now >= Date.parse(o.showFrom || o.start) && now < Date.parse(o.end)) || null;
   }
 
-  function getSpecialDay() {
-    return SPECIAL_DAYS[kstDateKey(new Date())] || null;
+  function isSpecialOpen() {
+    const sp = getSpecial();
+    return !!sp && Date.now() >= Date.parse(sp.start);
   }
 
   function isOpenTime() {
-    if (getSpecialDay()) return true;
+    if (isSpecialOpen()) return true;
     const now = new Date();
     const kst = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
     const day = kst.getDay();
@@ -281,18 +302,37 @@
     return day === 5 && totalMin >= 19 * 60 && totalMin < 22 * 60 + 30;
   }
 
-  function applySpecialTheme() {
-    const sp = getSpecialDay();
-    if (!sp) return;
-    if (sp.theme) document.body.classList.add('theme-' + sp.theme);
-    if (sp.bg) document.querySelector('.bg-wrap img').src = sp.bg;
+  let currentSpecial = null;
+  let currentSpecialOpen = false;
+
+  function applySpecialTheme(sp) {
+    if (currentSpecial) document.body.classList.remove('theme-' + currentSpecial.theme);
+    if (sp) document.body.classList.add('theme-' + sp.theme);
+    document.querySelector('.bg-wrap img').src = sp ? sp.bg : DEFAULT_BG;
+    document.querySelector('#closed-overlay p').innerHTML = (sp && sp.notice) || DEFAULT_NOTICE;
+    currentSpecial = sp;
+  }
+
+  function updateClosedOverlay() {
+    const done = document.getElementById('success-screen').classList.contains('show');
+    document.getElementById('closed-overlay').classList.toggle('show', !done && !isOpenTime());
+  }
+
+  // 화면을 켜 둔 채로 특별 오픈이 시작되거나 끝나도 배경과 잠금이 바뀌게 해요.
+  function checkSpecialOpening() {
+    const sp = getSpecial();
+    const open = isSpecialOpen();
+    if (sp === currentSpecial && open === currentSpecialOpen) return;
+    if (sp !== currentSpecial) applySpecialTheme(sp);
+    currentSpecialOpen = open;
+    updateClosedOverlay();
   }
 
   function init() {
-    applySpecialTheme();
-    if (!isOpenTime()) {
-      document.getElementById('closed-overlay').classList.add('show');
-    }
+    checkSpecialOpening();
+    updateClosedOverlay();
+    setInterval(checkSpecialOpening, 10000);
+    document.addEventListener('visibilitychange', checkSpecialOpening);
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) savedProfile = JSON.parse(raw);
@@ -321,6 +361,8 @@
   }
 
   async function submitForm() {
+    checkSpecialOpening();
+    if (document.getElementById('closed-overlay').classList.contains('show')) return;
     if (!validateForm()) {
       const el = document.getElementById('result-msg');
       el.className = 'result error';
